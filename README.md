@@ -49,4 +49,4 @@ Mọi con số trong bài đều lấy từ `results/results_log.csv`, kèm seed
 | Ngân | Dữ liệu và mô hình |
 | Tú | Literature review, định hướng lý thuyết, tích hợp bản thảo |
 | Trúc | Hỗ trợ phần dữ liệu, vẽ figure, chạy kiểm tra tái lập |
-| Manh | Tài liệu tham khảo, chạy đa seed, tổng hợp kết quả |
+| Minh Anh | Tài liệu tham khảo, chạy đa seed, tổng hợp kết quả |
