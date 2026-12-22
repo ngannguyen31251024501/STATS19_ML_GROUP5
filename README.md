@@ -198,51 +198,6 @@ STATS19_ML_GROUP5/
     └── README.md
 ```
 
----
-
-## 7. Cài đặt (Installation)
-
-Cài đặt các thư viện cần thiết:
-
-```bash
-pip install -r requirements.txt
-```
-
-Môi trường chạy notebook đã lưu output sử dụng Python 3.13, scikit-learn 1.6.1, pandas 2.2.3 và numpy 2.4.6.
-
-## 8. Chạy Research Notebook
-
-Mở notebook `notebooks/STATS19_MODEL_2026.ipynb` bằng Google Colab.
-
-Đặt các file dữ liệu cần thiết trong thư mục Google Drive:
-
-```text
-MyDrive/stats19/
-```
-
-Sau đó chạy các cell theo thứ tự trong notebook.
-
-Notebook bao gồm quy trình từ tiền xử lý dữ liệu, xây dựng đặc trưng, huấn luyện mô hình đến đánh giá theo thời gian và xuất kết quả nghiên cứu.
-
-## 9. Chạy Interactive Demo
-
-Di chuyển đến thư mục demo:
-
-```bash
-cd demo
-```
-
-Cài đặt thư viện:
-
-```bash
-pip install -r requirements.txt
-```
-
-Khởi chạy ứng dụng:
-
-```bash
-python Gradio_Demo.py
-```
 
 
 
