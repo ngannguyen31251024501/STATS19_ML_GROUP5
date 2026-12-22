@@ -1,52 +1,63 @@
-# Độ tin cậy của mô hình phân loại mức độ nghiêm trọng tai nạn giao thông khi dữ liệu thay đổi theo thời gian và cách ghi nhận
+# Evaluating the Reliability of Road Collision Severity Classification Under Temporal Shift and Reporting-Regime Change: A Study Using STATS19
 
-Bài nghiên cứu môn Machine Learning. Dữ liệu: STATS19 (Anh), giai đoạn 2021–2025.
+## Overview
+This study asks how reliable a severity classifier stays on later years, while police rules for recording injury severity are changing (injury-based reporting, IBRS). It classifies the severity of **collisions that have already been recorded**. It does not predict when or where a collision will happen.
 
-## 1. Đề tài nghiên cứu điều gì? 
+## Research questions
+- **RQ1.** How do discrimination and probability calibration change when a model trained on earlier years is applied to later years, and how much does updating matter?
+- **RQ2a.** How do raw and DfT-adjusted KSI rates change around each force's official IBRS date (association only)?
+- **RQ2b** (exploratory). Does AUC change differently in switching and other forces?
+- **RQ3.** How do results differ between a full feature set and one without casualty-derived variables (descriptive)?
 
-Các mô hình dự đoán tai nạn nghiêm trọng (KSI: tử vong hoặc bị thương nặng) thường được đánh giá bằng cách chia ngẫu nhiên train/test. Cách này dễ cho kết quả đẹp hơn thực tế, vì dữ liệu thật thay đổi theo thời gian. Ngoài ra, từ năm 2021 các lực lượng cảnh sát ở Anh lần lượt chuyển sang cách ghi nhận mới (IBRS), nên nhãn mức độ nghiêm trọng cũng thay đổi theo.
+## Data and target
+STATS19 road safety data, Department for Transport (Open Government Licence v3.0). Main analysis: **513,801 collisions, 44 police forces, 2021–2025**. Supplementary only: 49,589 provisional collisions, **January–June 2026**. Target: **KSI** (killed or seriously injured) vs **Slight**. See [data/README.md](data/README.md).
 
-Nhóm kiểm tra xem mô hình còn đáng tin không khi:
-- Đánh giá theo thời gian (huấn luyện năm cũ, test năm mới) thay vì chia ngẫu nhiên.
-- Cách ghi nhận nhãn thay đổi giữa các năm và giữa các lực lượng cảnh sát.
+## Models and workflow
+Logistic Regression, HistGradientBoosting (main) and LightGBM.
 
-Ở đây, nhóm dự kiến không chỉ đo độ chính xác mà còn đo cả **calibration** (xác suất mô hình đưa ra có khớp thực tế không).
+Data → Preprocessing → Model development → Rolling-origin experiments → Evaluation → Paper → Interactive demo
 
-## 2. Cách làm
+Metrics: ROC-AUC, PR-AUC, Brier score, Brier Skill Score, calibration-in-the-large (CITL), expected calibration error (ECE).
 
-- **Nhãn:** KSI (nghiêm trọng/tử vong) và không KSI, tính ở cấp vụ tai nạn.
-- **Chia dữ liệu:** rolling-origin, test lần lượt các năm 2023, 2024, 2025. Chỉ dùng dữ liệu quá khứ để huấn luyện.
-- **Mô hình:** Baseline (tỷ lệ KSI), Logistic Regression, HistGradientBoosting.
-- **Hai bộ đặc trưng:** đầy đủ và hạn chế (để xem kết quả có phụ thuộc vào biến dễ bị ảnh hưởng bởi cách ghi nhận không).
-- **Chỉ số:** ROC-AUC, PR-AUC, Brier, precision/recall, calibration-in-the-large, calibration curve, ECE.
-- **Đối chứng:** chia ngẫu nhiên, để so sánh với chia theo thời gian.
-- **Độ ổn định:** chạy 5 seed, báo cáo mean ± SD; bootstrap để lấy khoảng tin cậy.
-- **Chống rò rỉ dữ liệu:** imputer, scaler, ngưỡng và siêu tham số chỉ fit trên tập train.
+## Key findings (2021–2025)
+- ROC-AUC of the main model declines from 0.7375 (test year 2023) to 0.7206 (2025).
+- In 2025, a single-seed model frozen on 2021–2022 data under-predicts risk (CITL −0.048 vs −0.005 with annual retraining) and loses 0.010 in AUC.
+- Raw KSI shares in forces adopting IBRS in 2024–2025 are 3.9 points higher than in control forces in the adoption year and 4.3 points a year later; DfT-adjusted estimates are about 1.1 points and not statistically significant. Permutation tests (p = 0.061 and 0.149) make this suggestive only.
+- There is no reliable evidence that adopting forces lost more AUC than other forces over 2023–2025.
 
-## 3. Cấu trúc thư mục
+### Supplementary evaluation: provisional January–June 2026
+Exploratory, not a full year, not part of the main results: AUC 0.718; the retrained model over-predicts (CITL +0.030); group contrasts are mixed.
 
+## Limitations
+The target is an administrative police label and only injury collisions are recorded. There are three temporal test years. The updating comparison uses one seed. Casualty and vehicle features are recorded after the collision. Results are observational, not causal. Provisional 2026 data may be revised. See the paper for the full list.
+
+## Repository structure
 ```
-data/        Dữ liệu (KHÔNG đưa dữ liệu thô lên repo, xem data_version.md)
-src/         Code: xử lý đặc trưng, đánh giá, chạy mô hình
-notebooks/   Notebook kiểm tra dữ liệu và thử nghiệm
-configs/     File cấu hình hai bộ đặc trưng
-results/     Bảng, hình và results_log.csv
-paper/       Bản thảo bài báo
+data/        data sources and download instructions
+notebooks/   research notebook (preprocessing to evaluation)
+results/     result tables and paper figures
+paper/       PDF, DOCX and LaTeX source
+demo/        Gradio app and its data assets
 ```
 
-## 4. Cách chạy lại
+## Installation
+```bash
+pip install -r requirements.txt
+```
+The saved notebook run used Python 3.13, scikit-learn 1.6.1, pandas 2.2.3 and numpy 2.4.6.
 
-Dữ liệu STATS19 2021–2025 tải từ trang của Bộ Giao thông Anh (DfT) và đặt vào `data/`. Phiên bản dữ liệu, tên file, checksum ghi trong `data_version.md`.
+## Running the notebook
+Open `notebooks/STATS19_MODEL_2026.ipynb` in Google Colab, place the data files in `MyDrive/stats19`, and run all cells. See [notebooks/README.md](notebooks/README.md).
 
-Hướng dẫn chạy từng bước (cài thư viện, chạy pipeline, chạy mô hình) sẽ cập nhật khi pipeline hoàn thành.
+## Running the demo
+```bash
+cd demo
+pip install -r requirements.txt
+python Gradio_Demo.py          # set SHARE=0 to disable the public link
+```
 
-Mọi con số trong bài đều lấy từ `results/results_log.csv`, kèm seed, phiên bản dữ liệu và commit.
+## Authors
+Bao Thien Nguyen, Ngan Thi Kim Nguyen, Truc Pham Kim Nguyen, Tu Thanh Diem Le, Anh Minh Ly. University of Economics Ho Chi Minh City (UEH), Vietnam.
 
-## 5. Thành viên
-
-| Thành viên | Phụ trách |
-|---|---|
-| Ngân | Dữ liệu và mô hình |
-| Tú | Literature review, định hướng lý thuyết, tích hợp bản thảo |
-| Trúc | Hỗ trợ phần dữ liệu, vẽ figure, chạy kiểm tra tái lập |
-| Minh Anh | Tài liệu tham khảo, chạy đa seed, tổng hợp kết quả |
+## Citation
+Nguyen, B. T., Nguyen, N. T. K., Nguyen, T. P. K., Le, T. T. D., Ly, A. M. *Evaluating the Reliability of Road Collision Severity Classification Under Temporal Shift and Reporting-Regime Change: A Study Using STATS19.* Manuscript: [paper/paper.pdf](paper/paper.pdf).

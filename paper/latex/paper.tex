@@ -1,0 +1,386 @@
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=small}
+\raggedbottom
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}\setlength{\intextsep}{6pt plus 2pt minus 2pt}\setlength{\abovecaptionskip}{3pt}\setlength{\belowcaptionskip}{0pt}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\renewcommand{\topfraction}{0.95}\renewcommand{\bottomfraction}{0.95}\renewcommand{\textfraction}{0.05}\renewcommand{\floatpagefraction}{0.7}\setcounter{totalnumber}{6}\setcounter{topnumber}{3}\setcounter{bottomnumber}{2}
+\usepackage[hidelinks]{hyperref}
+\renewcommand\UrlFont{\color{blue}\rmfamily}
+\newcommand{\ksi}{KSI}
+
+\begin{document}
+\clubpenalty=2000 \widowpenalty=2000 \displaywidowpenalty=2000
+
+\title{Evaluating the Reliability of Road Collision Severity Classification Under Temporal Shift and Reporting-Regime Change: A Study Using STATS19}
+\titlerunning{Reliability of Collision Severity Classification Under Temporal Shift}
+
+\author{Bao Thien Nguyen\inst{1} \and Ngan Thi Kim Nguyen\inst{1} \and Truc Pham Kim Nguyen\inst{1} \and Tu Thanh Diem Le\inst{1} \and Anh Minh Ly\inst{1}}
+\authorrunning{B. T. Nguyen et al.}
+\institute{University of Economics Ho Chi Minh City (UEH), Ho Chi Minh City, Vietnam\ \email{baont@ueh.edu.vn}}
+
+\maketitle
+
+\begin{abstract}
+Severity classifiers built on police collision records are commonly validated on random splits, which leaves open how well they hold up on later years, particularly while the rules for recording injury severity are changing. Using 513,801 STATS19 collisions reported by 44 police forces in Great Britain (2021--2025), we evaluate killed-or-seriously-injured (KSI) classification under rolling-origin testing and relate the results to the official dates on which forces adopted injury-based reporting (IBRS). The ROC-AUC of the main gradient-boosting model declines from 0.7375 in test year 2023 to 0.7206 in 2025. Model age matters chiefly for calibration: in 2025, a single-seed model frozen on 2021--2022 data under-predicts risk (calibration-in-the-large $-0.048$, versus $-0.005$ with annual retraining) and loses 0.010 in AUC. Relative to control forces, raw KSI shares in forces adopting IBRS in 2024--2025 are 3.9 percentage points higher in the adoption year and 4.3 points higher one year later, whereas the corresponding estimates based on the Department for Transport's adjusted series are about 1.1 points and not statistically significant. Cohort-level permutation tests of the adoption-year effect ($p=0.061$ and $0.149$) indicate that this evidence is suggestive only. We find no reliable evidence that adopting forces lost more AUC than other forces over 2023--2025. A supplementary, exploratory analysis of provisional January--June 2026 data yields an AUC of 0.718, over-prediction by the retrained model ($+0.030$) and mixed group contrasts. These observational findings indicate that discrimination and calibration should be monitored separately, and that annual retraining does not by itself guarantee calibrated probabilities.
+\keywords{Road collision severity \and KSI \and STATS19 \and Temporal validation \and Probability calibration \and Injury-based reporting \and Dataset shift.}
+\end{abstract}
+
+\section{Introduction}
+Police collision records are widely used to train models that classify collision severity. However, a model is only useful if it remains reliable on later years. Its performance may be affected by two sources of change: shifts in collision characteristics and changes in how injury severity is recorded.
+
+The second change has occurred in Great Britain. Many police forces moved from officer judgment to injury-based reporting (IBRS), and the 2024 STATS19 specification added more changes. In our data the KSI share goes from 22.5\% in 2021 to 26.2\% in 2025, and the share of collisions recorded under IBRS goes from 49.6\% to 86.5\%. These trends alone do not show that IBRS caused the rise in KSI. The Department for Transport (DfT) itself warns that IBRS may change the number of serious collisions that are recorded~\cite{dft_guide}.
+
+We classify the severity of collisions that were already reported to the police. We do not predict whether a collision will occur. Three gaps motivate the study. First, STATS19 severity models are commonly evaluated on random splits~\cite{le2026}, which do not show how a model behaves on later years. Second, temporal studies of crash severity mostly examine parameter stability or predictive transfer, and probability calibration is reported less often. Third, in our searches we found no study that relates discrimination and calibration over time to the force-level adoption dates of IBRS.
+
+\textbf{RQ1.} How do discrimination and probability calibration change when a model trained on earlier years is applied to later years, and how much does updating matter? \textbf{RQ2a.} How do raw and DfT-adjusted KSI rates change around each force's official IBRS date (association only)? \textbf{RQ2b} (exploratory)\textbf{.} Does AUC change differently in switching and other forces? \textbf{RQ3.} How do the results differ between a full feature set and a restricted set without casualty-derived variables (descriptive)?
+
+We examine three hypotheses. \textbf{H1:} AUC declines over the test years, and a frozen model loses more calibration than an annually retrained one. \textbf{H2:} raw KSI rises more in switching forces than in control forces, whereas adjusted KSI does not. \textbf{H3:} AUC falls more in switching forces. The contribution is empirical rather than a new learning method: (C1) a rolling-origin evaluation on STATS19 that reports discrimination and calibration separately; (C2) a comparison of frozen, sliding-window and annually retrained models, including a provisional period in which the advantage of retraining does not persist; and (C3) a force-level analysis of raw and adjusted KSI around the change of recording rules, with explicit limits on causal interpretation.
+
+\section{Related Work and Gap}
+\paragraph{Severity prediction on STATS19.} Severity prediction on STATS19 is usually framed as static classification. Le~\cite{le2026} predicts KSI on 503,475 collisions from 2020--2024 with LightGBM, a stratified random 80/20 split and oversampling of the training set. The study reports ROC-AUC 0.664 and a Brier score of 0.190 and describes the probabilities as reliable. By our calculation, a constant forecast equal to the reported KSI share (23.3\%) would score about 0.179, which illustrates why a Brier score should be read against a prevalence baseline. IBRS is not analysed. Other work addresses influential factors, feature selection and explanation~\cite{le2025,castellani2025,wang2025} or pedestrian injury severity in Great Britain~\cite{tong2025}.
+
+\paragraph{Change over time.} Severity models are known to shift over time. Bhowmik et al.~\cite{bhowmik2026} find parameters that change over time in NASS-CDS crash data, but they do not test prediction on new data or calibration. Xia et al.~\cite{xia2025} and Song et al.~\cite{song2025} check how well models carry over to later periods, for motorcycle and highway-ramp crashes. Rafe and Das~\cite{rafe2026} add a temporal stress test to a conformal method on Texas data. Their test is descriptive and covers one reporting regime.
+
+\paragraph{Severity labels and reporting.} A severity label is not a fixed measurement. It differs between agencies~\cite{burdett2022}, and police and hospital records can disagree on injury severity~\cite{alzaffin2023,kjaergaard2024}. In Great Britain the DfT guide~\cite{dft_guide} defines IBRS, lists the adoption date of each force and publishes adjusted severity estimates. Label noise has been studied in general machine learning~\cite{northcutt2021}; we are not aware of work that treats IBRS adoption as a source of change in model performance.
+
+\paragraph{Calibration.} For the quality of predicted probabilities we use the general machine learning literature. It explains how to measure and improve probabilities~\cite{silvafilho2023,ojeda2023} and gives more stable reliability diagrams~\cite{dimitriadis2021}. SAE-XCrash~\cite{alhawarat2026} is mainly a study of US-Accidents data; in its US-to-UK transfer test on STATS19 (2016--2022, temporal split) it also recalibrates the probabilities and reports ECE. It does not look at IBRS or at differences between forces, so we do not claim to be the first to study calibration on STATS19.
+
+\paragraph{Evaluation and inference.} Our design rests on three groups of methods. Rolling-origin testing~\cite{cerqueira2020} and leakage checks~\cite{kapoor2023} keep the test years unseen. For the change in recording rules we use event-study and staggered difference in differences methods~\cite{callaway2021,roth2023}, with a wild cluster bootstrap because we have few forces~\cite{mackinnon2017}. The data come from the open STATS19 release~\cite{dft_data}, described by the R package \texttt{stats19}~\cite{lovelace2019}.
+
+Table~\ref{tab:related} compares the closest studies. In our non-systematic search, none of these studies links changes in discrimination and calibration over time to the reporting dates of individual forces.
+
+\begin{table}[H]
+\caption{Comparison with the closest related studies.}\label{tab:related}
+\centering
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{2.0cm}p{2.0cm}p{2.4cm}p{1.5cm}p{1.6cm}p{1.0cm}}
+\hline
+Study & Data & Evaluation & Temporal change & Calibration & IBRS \\
+\hline
+Le \cite{le2026} & STATS19 & Random 80/20 split & No & Brier score, curve & No \\
+Bhowmik et al. \cite{bhowmik2026} & NASS-CDS & Econometric segmentation & Yes & No & No \\
+Rafe \& Das \cite{rafe2026} & One US state & Temporal stress test & Yes & Coverage only & No \\
+SAE-XCrash \cite{alhawarat2026} & US-Accidents; STATS19 2016--2022 & Temporal split & Yes & Yes (ECE, Brier) & No \\
+\textbf{This study} & STATS19 2021--2025 & Rolling-origin & Yes & Yes & Yes \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Data and Methods}
+Fig.~\ref{fig:pipe} summarises the study design. Collision-level data are built from three STATS19 tables, features are fixed before any test year is seen, models are evaluated on the next year, and force groups are formed from official IBRS dates.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig01_pipeline.png}
+\caption{Study design. Stages 1--4 build the models and evaluate them on successive later years; stages 5--8 relate the same collision data to official IBRS adoption dates and state the level of evidence for each research question. The figure covers the 2021--2025 main analysis, not the provisional 2026 check.}\label{fig:pipe}
+\end{figure}
+
+\subsection{Data and Label}
+We use the DfT Road Safety Open Data (STATS19) for 2021--2025~\cite{dft_data} under the Open Government Licence v3.0. The collision, vehicle and casualty tables hold 513,801, 937,265 and 652,821 records. The main analysis uses the final annual data for 2021--2025 (the latest final year published by DfT is 2025). We add the DfT provisional mid-year 2026 file as a supplementary test year; it is not used in the main 2021--2025 analysis. DfT describes this file as unvalidated provisional data covering January to June 2026, released in November 2026, and it may be revised. The version we downloaded (17 December 2026) has 69,643 collisions with the same schema and no overlapping collision identifiers, but its dates run from 1 January to 8 November. Monthly counts are close to 2025 for January--June (49,597 collisions in total) and then fall steeply (6,542 in July, 188 in November, against about 8,500 per month in 2025 for July--October), which indicates partial reporting after June. Every 2026 result reported in this paper uses only the 49,589 of these 49,597 collisions whose severity is known: 8 collisions carry severity code $-1$ (not recorded), so the KSI label cannot be formed and they are excluded (no such record exists in 2021--2025). The 20,046 later records are excluded from all 2026 evaluation. We call it ``provisional mid-year 2026 data'' throughout; it is not a full year. For 2021--2025, the merged tables give 513,801 unique collisions from 44 police forces. KSI is 1 for fatal or serious collisions and 0 for slight ones. We report the raw KSI rate and the DfT-adjusted estimate separately. We use the adjusted values only to study changes in recorded severity and as a sensitivity check, because DfT revises them every year. Fig.~\ref{fig:trend} shows how the raw and adjusted rates move with the IBRS share over the three test years (2023--2025); the event study in Section 3.5 uses all five years.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.46\textwidth]{figures/fig02_raw_vs_adjusted_ksi.png}
+\caption{Raw and DfT-adjusted KSI rates (left axis) and the share of collisions recorded under IBRS (right axis), 2023--2025.}\label{fig:trend}
+\end{figure}
+
+\subsection{Recording-Regime Groups}
+We group forces by the official DfT IBRS dates. Group A has 26 forces that switched before 2023. Group S has 11 forces that switched in 2024--2025 (5 in 2024 and 6 in 2025). Group N has 5 forces that had not switched by 2025. Group X is the Metropolitan Police and Dyfed-Powys, which we analyse separately because the DfT sources disagree. The 2024 STATS19 specification came in at the same time as IBRS in group S, so we call these recording-regime groups.
+
+\subsection{Features and Leakage Control}
+The \emph{full} set has 31 collision-level features: speed limit, number of vehicles, month, hour, counts of pedal cycles, motorcycles, cars, buses and heavy goods vehicles, minimum and maximum driver age, latitude, longitude, road type, junction detail and control, first and second road class, pedestrian crossing, light, weather, road surface, special conditions, carriageway hazards, urban or rural area, day of week, trunk road flag, and four casualty-derived variables (numbers of pedestrian and child casualties, minimum and maximum casualty age). Severity fields, \texttt{number\_of\_casualties}, the police force and the IBRS indicator are not used as inputs. The casualty-derived variables are known only after the collision, so the full set describes a retrospective classifier; the \emph{restricted} set removes them. We also test removing the coordinates, and five variables whose coding changed with the 2024 STATS19 specification. Preprocessing is fitted on training years only~\cite{kapoor2023}.
+
+\subsection{Models and Rolling-Origin Evaluation}
+We compare a prevalence baseline, Logistic Regression, HistGradientBoosting (HGB, main model) and LightGBM. HGB uses at most 300 iterations, learning rate 0.08, 31 leaf nodes, L2 penalty 1.0, a feature fraction of 0.8, native categorical splits and the scikit-learn default early stopping on a random 10\% of the training data. LightGBM uses 300 trees, learning rate 0.08, 31 leaves, L2 penalty 1.0 and row and column subsampling of 0.8. Logistic Regression uses one-hot encoding (minimum category frequency 50), median imputation and standardisation. These settings are the same in every test year; the released code performs no hyperparameter search. We train on earlier years and test on the next~\cite{cerqueira2020}: 2021--2022 $\rightarrow$ 2023, 2021--2023 $\rightarrow$ 2024, 2021--2024 $\rightarrow$ 2025 and, as a supplementary test, 2021--2025 $\rightarrow$ January--June 2026. A random split is used for comparison only. We compare annual retraining, a frozen model trained on 2021--2022 and a two-year sliding window.
+
+We report ROC-AUC, PR-AUC, Brier score, Brier skill score against the training prevalence, calibration-in-the-large (CITL) and expected calibration error (ECE, ten equal-width bins)~\cite{silvafilho2023,dimitriadis2021}. Here CITL denotes the mean predicted risk minus the observed KSI rate, not a logit-scale intercept; negative values indicate under-prediction. HGB results are means over five seeds unless stated. Uncertainty comes from a cluster bootstrap over police forces (1,000 draws) with fitted models held fixed, so the intervals reflect sampling of forces but not training variability. For group comparisons, forces are resampled within each group and differences such as S$-$A are computed on the same draws; intervals are 2.5--97.5 percentiles.
+
+For 2026 we also run LightGBM (three seeds), a Brier-score decomposition, recalibration and the three updating schemes (seed 0). For recalibration, an intercept shift and Platt scaling are fitted on the predictions and labels of the year preceding the test year, using a model trained on still earlier years; no test-year label is used. The event study and permutation tests are not extended to 2026: North Yorkshire (group N) records 99\% of its 2026 collisions under IBRS, the 2025 cohort is no longer untreated, and a partial provisional year changes the estimand. Code is provided in a notebook~\cite{colab2026}.
+
+\subsection{Reporting-Regime Analysis}
+For force $f$ in year $t$, the event study estimates
+\begin{equation}\label{eq:es}
+y_{ft}=\alpha_f+\lambda_t+\sum_{k\in K}\beta_k\,\mathbf{1}\{f\in S\}\,\mathbf{1}\{t-g_f=k\}+\varepsilon_{ft},
+\end{equation}
+where $y_{ft}$ is the raw or adjusted KSI share, $\alpha_f$ and $\lambda_t$ are force and year fixed effects, $S$ is the set of switching forces, $g_f$ is the adoption year of force $f$, and $\varepsilon_{ft}$ is the error term. The event times are $K=\{\le -3,-2,0,+1\}$, with $k=-1$ as the reference.
+
+We use a wild cluster bootstrap (499 draws)~\cite{mackinnon2017} and two control groups: a broad one (A+N, 31 forces) and a narrow one (N, 5 forces). As checks we add cohort-specific difference-in-differences estimates in the spirit of~\cite{callaway2021,roth2023} on unweighted force-level rates, comparing the switch year with the year before (the 2024 cohort against the 11 forces not yet switched; the 2025 cohort against group N), with exact permutation over all assignments of forces (4,368 and 462), placebo tests and a joint Wald test of the pre-switch coefficients. The year-after estimate comes only from the 5 forces that switched in 2024. The event study uses only the 2021--2025 force-year panel (210 observations for the broad control group, 80 for the narrow one); the provisional 2026 records are not in it. The estimates are weighted least squares with the number of collisions as weights, and standard errors are clustered by force.
+
+\section{Results}
+The main analysis uses the final annual data for 2021--2025 (full run: five seeds for HGB, 1,000 bootstrap draws). 2026 is provisional January--June data (unvalidated, not a full year) and is reported separately as an exploratory extension; it is not part of the tests of H1--H3 or of the event study.
+
+\subsection{RQ1: Discrimination and Probability Reliability over Time}
+AUC falls by 0.017 from 2023 to 2025 (Table~\ref{tab:roll}); for seed~0 the 95\% force-bootstrap interval of this change is $-0.026$ to $-0.004$. The Brier score rises, partly because the KSI rate rises, and the model stays 12--14\% better than the prevalence baseline. Because both the training window and the test population change from year to year, the decline cannot be attributed to a single source. LightGBM gives similar AUC (0.740 / 0.724 / 0.722). A stratified random 80/20 split of 2021--2025 gives AUC 0.7246 on the held-out 2025 collisions (one seed), 0.004 above the rolling-origin value; a split that also contains 2026 gives 0.7293. Neither is a temporal estimate.
+
+The input distribution also changed. A classifier trained to separate collisions of 2021--2022 from those of a later year (30,000 sampled from each, three-fold cross-validation) reaches AUC 0.61 for 2023 but 0.99 for 2025. After removing the five recoded variables, the value for 2025 is 0.61. The near-complete separability of 2025 therefore mainly reflects the change in coding, not a comparable change in collision characteristics.
+
+Fig.~\ref{fig:roll} shows the same results year by year. In the left panel the feature sets keep the same order in every test year, with the full HGB model highest. In the middle panel the Brier score of the model rises, but the prevalence baseline rises too, so the gap between them stays about the same. The right panel gives CITL of the main model. It is negative in all three years, so predicted risk is slightly lower than observed risk.
+
+\begin{table}[H]
+\caption{Rolling-origin results of the main model (HGB, mean of five seeds).}\label{tab:roll}
+\centering\small
+\begin{tabular}{lcccccc}
+\hline
+Test year & Training years & ROC-AUC & PR-AUC & Brier & Baseline Brier & CITL \\
+\hline
+2023 & 2021--2022 & 0.7375 & 0.473 & 0.1576 & 0.1822 & $-0.010$ \\
+2024 & 2021--2023 & 0.7222 & 0.465 & 0.1646 & 0.1869 & $-0.024$ \\
+2025 & 2021--2024 & 0.7206 & 0.480 & 0.1699 & 0.1942 & $-0.005$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/fig03_rolling_origin.png}
+\caption{Rolling-origin results by test year (2023--2025): ROC-AUC for each feature set and model (left), Brier score of the main model against the prevalence baseline (middle) and CITL of the main model (right).}\label{fig:roll}
+\end{figure}
+
+Fig.~\ref{fig:calib} shows the calibration curves. They lie close together and close to the diagonal, with observed KSI rates slightly above it, in line with the negative CITL. For 2023--2025, annual retraining therefore keeps the average error small, although it is larger in 2024 ($-0.024$).
+
+Table~\ref{tab:update} and Fig.~\ref{fig:upd} compare updating schemes. In 2025 the frozen model has CITL $-0.048$ against $-0.005$ after annual retraining, and its AUC is 0.010 lower. The two-year sliding window, trained on as many years as the frozen model but more recent ones, reaches CITL $-0.003$, which points to the age of the training data rather than its volume. Recalibration on 2024 data moves CITL from $-0.030$ to $-0.006$ but lowers the Brier score by less than 0.001.
+
+\begin{table}[H]
+\caption{Model updating strategies (test year 2025, single seed; the HGB mean over five seeds is in Table~\ref{tab:roll}).}\label{tab:update}
+\centering\small
+\begin{tabular}{lcc}
+\hline
+Update strategy & ROC-AUC & CITL \\
+\hline
+Annual retraining & 0.7206 & $-0.005$ \\
+Frozen (2021--2022) & 0.7106 & $-0.048$ \\
+Two-year sliding window & 0.7189 & $-0.003$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.32\textwidth]{figures/fig04_calibration.png}
+\caption{Calibration curves of the main model (HGB, full feature set) by test year. Observed KSI rates lie slightly above the diagonal in all three years, in line with the negative CITL in Table~\ref{tab:roll}.}\label{fig:calib}
+\end{figure}
+
+From 2023 to 2025 the under-prediction of the frozen model grows, while the other two schemes stay closer to zero; Section~\ref{sec:y26} shows that this pattern does not continue in 2026.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\textwidth]{figures/fig05_updating_strategies.png}
+\caption{ROC-AUC (left) and CITL (right) of the three updating strategies by test year. Over 2023--2025 the frozen model increasingly under-predicts risk.}\label{fig:upd}
+\end{figure}
+
+\subsection{RQ2a: Raw and Adjusted KSI around IBRS Adoption}
+Against the broad control group, raw KSI in group S is 3.9 points higher in the year of the switch and 4.3 points higher a year later (Table~\ref{tab:es}, Fig.~\ref{fig:es}). Adjusted KSI goes up by about 1.1 points, which is not significant. With the narrow control group the raw estimates are similar ($+3.6$ and $+3.8$) but less precise ($p=0.066$ and $0.106$; only 5 control forces). The pre-switch coefficients are not jointly significant (raw KSI, broad control: $p=0.83$), although this test has little power. The cohort-specific estimates of the switch-year effect are $+3.5$ points for the 2024 cohort ($p=0.061$) and $+3.9$ points for the 2025 cohort ($p=0.149$) under exact permutation; for adjusted KSI they are $+1.7$ and $-0.2$. A placebo comparison for the 2024 cohort, two years before the switch, gives $+2.6$ points ($p=0.084$). The evidence is therefore suggestive rather than conclusive. DfT provides adjusted KSI estimates to account for differences in injury-severity reporting. The flatter adjusted profile is partly a result of this construction and is not an independent measurement of true severity.
+
+\begin{table}[H]
+\caption{Event-study estimates for group S versus control groups (percentage points; wild cluster bootstrap $p$-values, 499 draws).}\label{tab:es}
+\centering\small
+\begin{tabular}{llcc}
+\hline
+Label & Control group & Year of change & Year after \\
+\hline
+Raw KSI & Broad (A+N, 31 forces) & $+3.9$ ($p=0.024$) & $+4.3$ ($p=0.002$) \\
+Raw KSI & Narrow (N, 5 forces) & $+3.6$ ($p=0.066$) & $+3.8$ ($p=0.106$) \\
+Adjusted KSI & Broad & $+1.1$ ($p=0.164$) & $+1.1$ ($p=0.465$) \\
+Adjusted KSI & Narrow & $+1.2$ ($p=0.397$) & $+1.2$ ($p=0.381$) \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/fig06_event_study.png}
+\caption{Event-study coefficients for group S against the broad control group (A+N), for raw and adjusted KSI, with 95\% cluster-robust (normal-approximation) intervals; $k=-1$ is the reference year.}\label{fig:es}
+\end{figure}
+
+\subsection{RQ2b: AUC Change by Recording-Regime Group (Exploratory)}
+For 2023--2025, group S shows a larger AUC decline than groups A and N (Table~\ref{tab:group}). Its own interval excludes zero, but the relevant quantity for H3 is the difference between groups. The intervals of the differences include zero, so H3 is not supported. Fig.~\ref{fig:grp} shows why the reading is delicate: group S has the highest AUC in 2023 and falls the most, so by 2025 it sits close to group N.
+
+\begin{table}[H]
+\caption{Change in AUC from 2023 to 2025 by group (number of forces in brackets).}\label{tab:group}
+\centering\small
+\begin{tabular}{lcc}
+\hline
+Group & AUC change 2023$\rightarrow$2025 & 95\% CI \\
+\hline
+A -- switched before 2023 (26) & $-0.009$ & $[-0.019, 0.001]$ \\
+N -- not switched (5) & $-0.003$ & $[-0.016, 0.010]$ \\
+S -- switched 2024--2025 (11) & $-0.021$ & $[-0.041, -0.001]$ \\
+S $-$ A & $-0.012$ & $[-0.034, 0.012]$ \\
+S $-$ mean(A, N) & $-0.015$ & $[-0.037, 0.008]$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.56\textwidth]{figures/fig07_group_auc.png}
+\caption{ROC-AUC of the main model by recording-regime group in 2023 and 2025 (left) and the change with 95\% cluster-bootstrap intervals (right; red: interval excludes zero).}\label{fig:grp}
+\end{figure}
+
+The result also depends on a few forces. Fig.~\ref{fig:sens} repeats the comparison under nine groupings of the Metropolitan Police, Dyfed-Powys, South Wales, Wiltshire and Avon \& Somerset. No variant gives an interval that excludes zero. Only the variants that drop Avon \& Somerset move the difference between S and control from $-0.015$ to about $-0.003$.
+
+
+Exploratory segment analysis (Fig.~\ref{fig:seg}) shows AUC declines in the full data ($-0.017$), on roads of 30 mph or less ($-0.022$) and in the medium-risk tercile ($-0.011$). Differences between segments include zero, so we do not rank them.
+
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.48\textwidth}\centering\includegraphics[width=\textwidth]{figures/fig08_sensitivity.png}\captionof{figure}{Difference in AUC change between group S and control forces under alternative groupings of the Metropolitan Police, Dyfed-Powys, South Wales, Wiltshire and Avon \& Somerset (95\% intervals, 1,000 draws).}\label{fig:sens}\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}\centering\includegraphics[width=\textwidth]{figures/fig09_risk_segments.png}\captionof{figure}{Change in AUC from 2023 to 2025 by speed-limit and risk segment, with 95\% cluster-bootstrap intervals over 44 forces (red: interval excludes zero).}\label{fig:seg}\end{minipage}
+\end{figure}
+
+A LightGBM check, based on the unweighted mean of per-force AUC changes among forces with more than 200 collisions per test year (41 forces), gives $-0.015$ in group S, $-0.013$ in group N and a difference between S and control forces of $-0.005$ ($[-0.021, 0.011]$).
+
+\subsection{RQ3: Full versus Restricted Feature Set}
+Removing casualty-derived features lowers AUC by about 0.025, and the decline over time remains (Table~\ref{tab:feat}, Fig.~\ref{fig:feat}). Dropping the coordinates as well lowers AUC further in all three test years. The same ordering holds for Logistic Regression (one seed) and LightGBM (three seeds), so the loss from removing casualty features is consistent across learners. Dropping the five variables that the 2024 specification recoded (special conditions at site, second road class, pedestrian crossing, junction detail and carriageway hazards) changes the HGB AUC by at most 0.003 in 2023--2025 (0.7375, 0.7251 and 0.7188, against 0.7378, 0.7225 and 0.7206 for the full set; both seed~0), and by $-0.005$ in the provisional 2026 data (0.7133 against 0.7186).
+
+\begin{table}[H]
+\caption{ROC-AUC by feature set (HGB unless stated; LGBM = LightGBM, LR = Logistic Regression).}\label{tab:feat}
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{6.2cm}ccc}
+\hline
+Feature set & AUC 2023 & AUC 2024 & AUC 2025 \\
+\hline
+Full (HGB) & 0.7375 & 0.7222 & 0.7206 \\
+No casualty features (HGB) & 0.7115 & 0.6966 & 0.6962 \\
+No casualty features, no coordinates (HGB) & 0.6988 & 0.6748 & 0.6877 \\
+No casualty features (LGBM, 3 seeds) & 0.7124 & 0.6973 & 0.6971 \\
+No casualty features, no coordinates (LGBM, 3 seeds) & 0.6992 & 0.6744 & 0.6894 \\
+Full (LR, 1 seed) & 0.6962 & 0.6716 & 0.6828 \\
+No casualty features (LR, 1 seed) & 0.6648 & 0.6406 & 0.6577 \\
+No casualty features, no coordinates (LR, 1 seed) & 0.6575 & 0.6349 & 0.6534 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.38\textwidth]{figures/fig10_feature_sets.png}
+\caption{ROC-AUC by feature set and test year for HGB and Logistic Regression.}\label{fig:feat}
+\end{figure}
+
+\subsection{Supplementary: Provisional January--June 2026 Data}\label{sec:y26}
+We apply the same pipeline to the 49,589 collisions of the provisional 2026 file dated 1 January--30 June 2026 with known severity (the period DfT describes; 8 collisions with unknown severity and the later records are excluded). The HGB model is trained on 2021--2025 only (five seeds; Logistic Regression one seed). Because these data are provisional and unvalidated, we read them as a check on the 2021--2025 findings and not as a replacement for them. Table~\ref{tab:y2026} gives the five-seed means of the full run of the notebook (January--June records only): AUC is close to 2025 (0.7181 against 0.7206), whereas calibration-in-the-large changes sign, from $-0.005$ in 2025 to $+0.030$ in 2026 (it ranges from $+0.017$ to $+0.037$ across the five seeds), so the model now over-predicts KSI although the observed KSI rate is the highest in the series (26.8\% in January--June 2026, against 26.0\% in January--June 2025). Seed~0 has AUC 0.7186 and CITL $+0.036$; all seed-0 results below (Tables~\ref{tab:y2026g}--\ref{tab:upd26}, Fig.~\ref{fig:calib26}) come from the same run. CITL therefore depends noticeably on the seed, but its sign and order of magnitude do not. The IBRS share is 95.5\% and \texttt{special\_conditions\_at\_site}$=-1$ also covers 95.5\% of these collisions, so the 2024 specification is now almost universal. In addition, \texttt{trunk\_road\_flag} is missing ($-1$) for all 2026 records, against about 7\% in earlier years; we have not isolated its effect on the 2026 results. Group S has 99.6\% IBRS collisions, but group N is no longer clean: North Yorkshire records 99\% IBRS, so contrasts with N must be read with care. The AUC change from January--June 2023 to January--June 2026 is $-0.034$ in group S, $-0.012$ in group A and $+0.017$ in group N (seed 0). Table~\ref{tab:y2026g} gives cluster-bootstrap intervals (1,000 draws over forces, HGB seed 0, so the intervals reflect force sampling only and not seed variation; the seed-0 predictions for 2023 reproduce the original AUC of 0.7378). The group-S fall has an interval that excludes zero, but so does the fall in group A, and S$-$A ($-0.022$) includes zero while S$-$N ($-0.051$) does not. Two sensitivity checks use the full year 2023 as the starting point instead of January--June 2023: S$-$control is $-0.036$ (interval $-0.062$ to $-0.011$), and $-0.037$ ($-0.064$ to $-0.014$) when North Yorkshire is removed from N. A leave-one-force-out check on the first of these keeps S$-$control between $-0.042$ and $-0.025$. Because 2026 is provisional, seed uncertainty is excluded, no multiplicity correction is applied and the design is exploratory, this is a signal to re-test on validated full-year data, not a confirmed or causal effect of IBRS.
+\begin{table}[H]\centering
+\caption{Main model on the last two test years (HGB, mean over five seeds; 2025 is the full year; 2026 is provisional data restricted to 1 January--30 June, 49,589 collisions with known severity; 2026 values are five-seed means of the full run).}\label{tab:y2026}
+\begin{tabular}{lrrrrrr}
+\hline
+Test year & AUC & PR-AUC & Brier & BSS & CITL & ECE \\
+\hline
+2025 & 0.7206 & 0.480 & 0.1699 & 0.125 & $-0.005$ & 0.007 \\
+2026 (Jan--Jun) & 0.7181 & 0.487 & 0.1731 & 0.120 & $+0.030$ & 0.030 \\
+\hline
+\end{tabular}
+\end{table}
+\begin{table}[H]\centering
+\caption{Change in ROC-AUC from January--June 2023 to January--June 2026 by recording-regime group (HGB, seed 0; cluster bootstrap over forces, 1,000 draws, 95\% percentile intervals; provisional 2026). The first six rows compare January--June of both years. The last two rows are sensitivity checks that start from the full year 2023 instead (N excl.\ N.\ Yorks.: group N without North Yorkshire).}\label{tab:y2026g}
+\begin{tabular}{lrr}
+\hline
+Contrast & Estimate & 95\% interval \\
+\hline
+S & $-0.034$ & $[-0.060,-0.011]$ \\
+A & $-0.012$ & $[-0.024,-0.001]$ \\
+N & $+0.017$ & $[-0.013,+0.050]$ \\
+S$-$A & $-0.022$ & $[-0.051,+0.005]$ \\
+S$-$control (mean of A and N) & $-0.037$ & $[-0.071,-0.008]$ \\
+S$-$N & $-0.051$ & $[-0.099,-0.013]$ \\
+S$-$control, 2023 full-year start & $-0.036$ & $[-0.062,-0.011]$ \\
+S$-$control, 2023 full-year start, N excl.\ N.\ Yorks. & $-0.037$ & $[-0.064,-0.014]$ \\
+\hline
+\end{tabular}
+\end{table}
+The other 2026 checks agree with the main results (January--June records; seed 0, or three seeds for LightGBM). LightGBM (three seeds) gives a mean AUC of 0.7168 and CITL $+0.030$ (AUC 0.7183 when the three probability vectors are averaged), against a mean AUC of 0.7181 and CITL $+0.030$ for HGB (five seeds). Logistic Regression gives 0.6832.
+
+Table~\ref{tab:decomp} splits the Brier score of the main model (seed 0) into reliability, resolution and uncertainty. Resolution stays between 0.022 and 0.024 in all four test years, whereas the reliability term, the part that measures miscalibration, is 0.0006 or lower in 2023--2025 and rises to 0.0015 in 2026. The loss of calibration in 2026 is therefore visible but small next to the resolution term.
+
+Table~\ref{tab:recal} separates the raw predictions from two recalibrations, an intercept shift and Platt scaling. For 2025, a model trained to 2023 is recalibrated on 2024 labels and moves CITL from $-0.030$ to $-0.006$. For 2026, a model trained to 2024 is recalibrated on 2025 labels only. Its raw CITL is already $+0.004$ (AUC 0.7151), the shift estimated on 2025 is $+0.030$ on the logit scale, and both recalibrations move CITL further from zero (both to $+0.009$) while the Brier score rises by less than 0.0001. Recalibration on the previous year therefore does not help here: the upward shift estimated on 2025 increases an already slight over-prediction. Platt scaling and the intercept shift give almost the same result. The model trained to 2024 is also better calibrated on 2026 than the model trained to 2025; we have not established why. In Table~\ref{tab:upd26}, annual retraining is best on AUC (single seed), but the sign of CITL differs across schemes: it is negative for the frozen model and positive for the sliding and retrained models. The calibration advantage that retraining has in 2025 does not carry over to 2026: the frozen model ($-0.043$) and the retrained model ($+0.036$) are miscalibrated by a similar amount in opposite directions, and the sliding model ($+0.048$) is furthest from zero.
+
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{5pt}
+\caption{Brier-score decomposition of the main model (HGB, full set, seed 0; ten equal-width probability bins). The binned decomposition is approximate, so reliability $-$ resolution $+$ uncertainty differs slightly from the Brier score. 2026: provisional January--June, 49,589 collisions.}\label{tab:decomp}
+\begin{tabular}{lrrrr}
+\hline
+Test year & Reliability & Resolution & Uncertainty & Brier \\
+\hline
+2023 & 0.0002 & 0.0239 & 0.1821 & 0.1575 \\
+2024 & 0.0006 & 0.0218 & 0.1867 & 0.1646 \\
+2025 & 0.0001 & 0.0229 & 0.1936 & 0.1699 \\
+2026 (Jan--Jun) & 0.0015 & 0.0236 & 0.1961 & 0.1734 \\
+\hline
+\end{tabular}
+\end{table}
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Raw and recalibrated predictions (HGB, seed 0). The intercept shift and Platt scaling are fitted on the labels of the year before the test year (2024 for the test year 2025, 2025 for the test year 2026); no label of the test year is used. AUC is unchanged by both. 2026: provisional January--June.}\label{tab:recal}
+\begin{tabular}{llrrrr}
+\hline
+Test year (model trained to) & Predictions & AUC & Brier & CITL & ECE \\
+\hline
+2025 (2023) & Raw & 0.7133 & 0.1720 & $-0.030$ & 0.030 \\
+2025 (2023) & Intercept shift & 0.7133 & 0.1712 & $-0.006$ & 0.008 \\
+2025 (2023) & Platt scaling & 0.7133 & 0.1711 & $-0.006$ & 0.006 \\
+2026 (2024) & Raw & 0.7151 & 0.1727 & $+0.004$ & 0.006 \\
+2026 (2024) & Intercept shift & 0.7151 & 0.1727 & $+0.009$ & 0.010 \\
+2026 (2024) & Platt scaling & 0.7151 & 0.1728 & $+0.009$ & 0.010 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{figures/fig1_calibration_2026.png}
+\caption{Calibration curves of the main model (HGB, full set, seed 0), full test years 2023--2025 and provisional January--June 2026 (49,589 collisions; not a full year).}\label{fig:calib26}
+\end{figure}
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{6pt}
+\caption{Updating strategies, test period January--June 2026 (HGB, seed 0; frozen = 2021--2022, sliding = two years; the five-seed mean CITL of the retrained model is $+0.030$).}\label{tab:upd26}
+\begin{tabular}{lrrr}
+\hline
+Scheme & AUC & Brier & CITL \\
+\hline
+Frozen & 0.7093 & 0.1760 & $-0.043$ \\
+Sliding 2y & 0.7045 & 0.1775 & $+0.048$ \\
+Retrained & 0.7186 & 0.1734 & $+0.036$ \\
+\hline
+\end{tabular}
+\end{table}
+Fig.~\ref{fig:calib26} adds January--June 2026 to Fig.~\ref{fig:calib}; Figs.~\ref{fig:roll} and~\ref{fig:grp} remain 2021--2025 results.
+
+\subsection{Supplementary External Validation}
+We trained a harmonised HGB model on the STATS19 features that also exist in the Victoria road crash data~\cite{dtpvic2026} and in the New Zealand Crash Analysis System~\cite{wakakotahi}, fitted it on the STATS19 data for 2021--2025 and applied it, frozen, to injury crashes from 2021--2025 in each target (KSI is fatal or serious). The harmonised sets contain 7--11 of the 25 candidate features (28--44\%), below our 60\% threshold; for example, junction control and road type have no counterpart. These results are therefore supplementary and make no claim of generalisation. This harmonised model has its own, simpler HGB setting (200 iterations, learning rate 0.1, all features treated as numeric, seed 0), not the setting of the main model.
+
+Table~\ref{tab:ext} shows that the frozen model reaches AUC 0.60--0.63 in Victoria and 0.66 in New Zealand, not far below models trained in each target domain on the same features (0.63, 0.66 and 0.68). Calibration-in-the-large is $-0.08$ to $-0.09$ in Victoria and $+0.04$ in New Zealand. A logistic recalibration (intercept and slope) fitted on target data from 2021--2022 brings CITL close to zero for 2023--2025 without changing the ranking of cases. The recalibration slopes differ from one in some settings, so differences in baseline risk are unlikely to be the only source of the offset. KSI prevalence (about 35\% in Victoria, 22\% in New Zealand and 25\% in STATS19) and severity definitions differ across sources, so AUCs are not comparable between countries.
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{3.5pt}
+\caption{Frozen harmonised model on external data. Frozen AUC and CITL are pooled over 2021--2025; recalibrated CITL is for 2023--2025 after logistic recalibration on 2021--2022; in-domain AUC is for a model trained on the target data up to 2022 and tested on 2023--2025 (HGB, seed 0).}\label{tab:ext}
+\begin{tabular}{lrrrrr}
+\hline
+Target and feature set & Feat. & AUC & CITL & CITL recal. & In-domain AUC \\
+\hline
+Victoria, accident table & 7 (28\%) & 0.598 & $-0.082$ & $+0.005$ & 0.629 \\
+Victoria, all tables & 11 (44\%) & 0.629 & $-0.091$ & $+0.008$ & 0.662 \\
+New Zealand & 9 (36\%) & 0.661 & $+0.039$ & $-0.002$ & 0.680 \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+\subsection{Answers to the Research Questions and Strength of Evidence}
+\textit{RQ1 and H1 (partly supported).} AUC declines modestly over 2023--2025. In 2025 the frozen HGB model is clearly less well calibrated than the retrained one. This rests on three test years, the updating comparison uses HGB with one seed, and in the provisional 2026 data the frozen and retrained models are miscalibrated by similar amounts in opposite directions. \textit{RQ2a and H2 (suggestive).} Raw KSI rises around the switch in group S, while adjusted estimates change less. Because the adjustment is designed to offset reporting differences, this contrast is consistent with a recording effect but does not demonstrate one. \textit{RQ2b and H3 (not supported for 2023--2025; mixed in 2026).} The differences in AUC change between groups include zero over 2023--2025. In January--June 2026 the group-S fall ($-0.034$) and the S$-$control contrast exclude zero, but group A also falls, S$-$A includes zero, the control group is contaminated and seed variation is not included. \textit{RQ3 (descriptive).} Casualty-derived features add about 0.025 AUC; the restricted model is the more relevant one when casualty information is not yet available.
+
+\subsection{Implications}
+The AUC in~\cite{le2026} (0.664) and ours differ in features, years, sampling and split design and should not be compared directly. Our results suggest a more limited point: a single hold-out figure does not describe later-year reliability. In use, discrimination and calibration should be monitored separately; the coding specification and the version of the adjusted severity estimates should be recorded; and recalibration should be validated on each new period rather than assumed to help.
+
+\subsection{Limitations}
+The target is an administrative police label, and only collisions with injuries are in the data. In group S, IBRS and the 2024 specification came together, so we cannot separate their effects. Group S has 11 forces, the narrow control group has 5, and the year-after estimate rests on 5 forces. The pre-trend tests have low power, and the adjusted KSI is an estimate produced by DfT. The LR and LightGBM results use fewer seeds (1 and 3) than HGB (5) and are descriptive. Only one HGB configuration was evaluated. The bootstrap intervals do not include training variability. The models do not predict collision occurrence, and the casualty-derived features restrict the full model to retrospective use. A systematic literature review was not carried out. The results are sensitive to Avon \& Somerset, and the adoption dates for the Metropolitan Police and Dyfed-Powys are still unclear. No multiple-comparison correction was applied. We have only three full test years and one provisional January--June 2026 period (unvalidated and subject to revision; the downloaded file also holds partly reported July--November records, which we excluded), so 2026 is not a full year and the half-year window may be seasonal. Eight January--June 2026 collisions with unknown severity were excluded because no KSI label can be formed. The 2026 intervals come from one seed and resample forces only, the 2026 frozen, sliding-window and recalibration results are single-seed (seed 0), the recalibration uses one earlier year, and the 2026 CITL varies by about $\pm0.01$ across seeds; group N is contaminated in 2026, and the event study and permutation tests were not repeated. The external check uses only 7--11 harmonised features, differently defined severity labels and a single seed.
+
+\section{Conclusion and Future Work}
+On 513,801 STATS19 collisions, a KSI classifier keeps most of its discrimination from test year 2023 to 2025, but the calibration of its probabilities depends on how recently it was trained. Raw KSI rises around IBRS adoption in the switching forces, whereas adjusted estimates show smaller, non-significant changes; this association is not causal evidence. We find no reliable evidence that switching forces lose more AUC over 2023--2025. In the provisional January--June 2026 data, AUC remains at 0.718 but the retrained model over-predicts risk ($+0.030$), so annual retraining alone did not preserve calibration, and the group contrasts remain exploratory. A supplementary check on Victoria and New Zealand data matches only 28--44\% of the features, gives AUC of 0.60--0.66 and calibration offsets that largely disappear after logistic recalibration on target data, and makes no claim of generalisation. Future work needs validated full-year 2026 data, a re-grouping of forces that switched in 2026 (for example North Yorkshire), staggered-adoption methods with multiple-comparison correction, clear adoption dates for the Metropolitan Police and Dyfed-Powys, and external datasets with more comparable variables.
+
+\subsubsection*{Data and code availability.}
+STATS19 data are published by the Department for Transport~\cite{dft_data} under the Open Government Licence v3.0; the Victoria and New Zealand data are available from the cited portals~\cite{dtpvic2026,wakakotahi}. The analysis notebook is available online~\cite{colab2026}. Provisional 2026 data may be revised.
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+\end{document}

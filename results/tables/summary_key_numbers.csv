@@ -1,0 +1,33 @@
+quantity,value
+AUC full (2023/2024/2025/2026 Jan–Jun),0.7375 / 0.7222 / 0.7206 / 0.7181
+AUC no_cas (2023/2024/2025/2026 Jan–Jun),0.7115 / 0.6966 / 0.6962 / 0.6916
+AUC no_cas_xy (2023/2024/2025/2026 Jan–Jun),0.6988 / 0.6748 / 0.6877 / 0.6816
+AUC lr_full (2023/2024/2025/2026 Jan–Jun),0.6962 / 0.6716 / 0.6828 / 0.6832
+AUC lr_no_cas (2023/2024/2025/2026 Jan–Jun),0.6648 / 0.6406 / 0.6577 / 0.6593
+AUC lr_no_cas_xy (2023/2024/2025/2026 Jan–Jun),0.6575 / 0.6349 / 0.6534 / 0.6508
+AUC lgbm_no_cas (2023/2024/2025/2026 Jan–Jun),0.7124 / 0.6973 / 0.6971 / 0.6945
+AUC lgbm_no_cas_xy (2023/2024/2025/2026 Jan–Jun),0.6992 / 0.6744 / 0.6894 / 0.6821
+BSS full (2023/2024/2025/2026 Jan–Jun),0.135 / 0.119 / 0.125 / 0.120
+BSS no_cas (2023/2024/2025/2026 Jan–Jun),0.107 / 0.091 / 0.100 / 0.089
+BSS no_cas_xy (2023/2024/2025/2026 Jan–Jun),0.094 / 0.069 / 0.091 / 0.034
+AUC change full 2023→2025,-0.0168
+AUC drop when casualty features removed (mean 2023–2025),-0.0253
+2025 frozen(2021-22): AUC / CITL,0.7106 / -0.0475
+2025 sliding2y: AUC / CITL,0.7189 / -0.0032
+2025 expanding(retrain hằng năm): AUC / CITL,0.7206 / -0.0051
+Event-study ksi S_vs_N+A: k=0 / k=+1 (pp; wild-bootstrap p),+3.9 (p=0.024) / +4.3 (p=0.002)
+Event-study ksi S_vs_N: k=0 / k=+1 (pp; wild-bootstrap p),+3.6 (p=0.066) / +3.8 (p=0.106)
+Event-study adj S_vs_N+A: k=0 / k=+1 (pp; wild-bootstrap p),+1.1 (p=0.164) / +1.1 (p=0.465)
+Event-study adj S_vs_N: k=0 / k=+1 (pp; wild-bootstrap p),+1.2 (p=0.397) / +1.2 (p=0.381)
+"Staggered ATT raw ATT(2024,2024) (pp; exact permutation p)",+3.46 (p=0.061)
+"Staggered ATT raw ATT(2025,2025) (pp; exact permutation p)",+3.93 (p=0.149)
+"Staggered ATT adj ATT(2024,2024) (pp; exact permutation p)",+1.71 (p=0.326)
+"Staggered ATT adj ATT(2025,2025) (pp; exact permutation p)",-0.23 (p=0.864)
+"ΔAUC 2023→2025, A (95% CI)","-0.0088 [-0.0188, +0.0013]"
+"ΔAUC 2023→2025, S (95% CI)","-0.0209 [-0.0408, -0.0007]"
+"ΔAUC 2023→2025, N (95% CI)","-0.0026 [-0.0161, +0.0103]"
+"ΔAUC 2023→2025, S-A (95% CI)","-0.0121 [-0.0343, +0.0121]"
+"ΔAUC 2023→2025, S-ctrl (95% CI)","-0.0152 [-0.0369, +0.0076]"
+"ΔAUC 2023→2025, S-N (95% CI)","-0.0184 [-0.0421, +0.0064]"
+Segments whose ΔAUC CI excludes 0,"Toàn bộ, Tốc độ ≤30, Rủi ro TB"
+Sensitivity variants with CI excluding 0,0 of 9

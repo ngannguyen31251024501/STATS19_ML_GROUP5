@@ -1,0 +1,159 @@
+\begin{thebibliography}{10}
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\urlprefix}{URL }
+\providecommand{\doi}[1]{https://doi.org/#1}
+
+\bibitem{alhawarat2026}
+Alhawarat, M., Alkhatib, A., Nijem, Q.: Calibrated and explainable gradient
+  boosting for road traffic crash severity prediction: {SHAP} audit and
+  cross-jurisdiction transfer evaluation. Applied Sciences  \textbf{16}(12),
+  ~5876 (2026). \doi{10.3390/app16125876}
+
+\bibitem{alzaffin2023}
+Alzaffin, K., Kaye, S.A., Watson, A., Haque, M.M.: A data fusion approach of
+  police-hospital linked data to examine injury severity of motor vehicle
+  crashes. Accident Analysis \& Prevention  \textbf{179},  106897 (2023).
+  \doi{10.1016/j.aap.2022.106897}
+
+\bibitem{bhowmik2026}
+Bhowmik, T., Pervaz, S., Mannering, F., Eluru, N.: An exploratory latent
+  segmentation approach to account for temporally shifting parameters in driver
+  injury-severity models. Analytic Methods in Accident Research  \textbf{50},
+  100428 (2026). \doi{10.1016/j.amar.2026.100428}
+
+\bibitem{burdett2022}
+Burdett, B., Bill, A., Noyce, D.: Evaluation of law enforcement agency injury
+  severity assessments. Transportation Research Record  \textbf{2676}(9),
+  246--255 (2022). \doi{10.1177/03611981221086628}
+
+\bibitem{callaway2021}
+Callaway, B., Sant'Anna, P.H.C.: Difference-in-differences with multiple time
+  periods. Journal of Econometrics  \textbf{225}(2),  200--230 (2021).
+  \doi{10.1016/j.jeconom.2020.12.001}
+
+\bibitem{castellani2025}
+Castellani, A., Papadovasilakis, Z., Papoutsoglou, G., Cole, M., Bautsch, B.,
+  Rodemann, T., Tsamardinos, I., Harden, A.: Predicting and explaining traffic
+  crash severity through crash feature selection. arXiv preprint (2025).
+  \doi{10.48550/arXiv.2508.11504}
+
+\bibitem{cerqueira2020}
+Cerqueira, V., Torgo, L., Mozeti{\v c}, I.: Evaluating time series forecasting
+  models: An empirical study on performance estimation methods. Machine
+  Learning  \textbf{109}(10),  1997--2028 (2020).
+  \doi{10.1007/s10994-020-05910-7}
+
+\bibitem{dft_guide}
+{Department for Transport}: Guide to injury-based reporting and severity
+  adjustments for road casualty statistics. GOV.UK (2026),
+  \url{https://www.gov.uk/government/publications/guide-to-severity-adjustments-for-reported-road-casualty-statistics}
+
+\bibitem{dft_data}
+{Department for Transport}: Road safety open data. GOV.UK (2026),
+  \url{https://www.gov.uk/government/statistical-data-sets/road-safety-open-data}
+
+\bibitem{dtpvic2026}
+{Department of Transport and Planning, Victoria}: Victoria road crash data.
+  Data set, Victorian Government (2026),
+  \url{https://discover.data.vic.gov.au/dataset/victoria-road-crash-data}
+
+\bibitem{dimitriadis2021}
+Dimitriadis, T., Gneiting, T., Jordan, A.I.: Stable reliability diagrams for
+  probabilistic classifiers. Proceedings of the National Academy of Sciences
+  \textbf{118}(8),  e2016191118 (2021). \doi{10.1073/pnas.2016191118}
+
+\bibitem{kapoor2023}
+Kapoor, S., Narayanan, A.: Leakage and the reproducibility crisis in
+  machine-learning-based science. Patterns  \textbf{4}(9),  100804 (2023).
+  \doi{10.1016/j.patter.2023.100804}
+
+\bibitem{kjaergaard2024}
+Kj{\ae}rgaard, K., Lauritsen, J.M.: Variation in traffic injury settings---same
+  implication of hospital and police-based traffic injury data? Journal of
+  Transport \& Health  \textbf{36},  101782 (2024).
+  \doi{10.1016/j.jth.2024.101782}
+
+\bibitem{le2025}
+Le, K.G.: Improving road safety: Supervised machine learning analysis of
+  factors influencing crash severity. Scientific Journal of Silesian University
+  of Technology. Series Transport  \textbf{127},  129--153 (2025).
+  \doi{10.20858/sjsutst.2025.127.8}
+
+\bibitem{le2026}
+Le, K.G.: Safety-oriented and explainable machine learning for {KSI} crash risk
+  prediction: Evidence from the {United Kingdom}. PLOS ONE  \textbf{21}(4),
+  e0347873 (2026). \doi{10.1371/journal.pone.0347873}
+
+\bibitem{lovelace2019}
+Lovelace, R., Morgan, M., Hama, L., Padgham, M.: stats19: A package for working
+  with open road crash data. Journal of Open Source Software  \textbf{4}(33),
+  ~1181 (2019). \doi{10.21105/joss.01181}
+
+\bibitem{mackinnon2017}
+MacKinnon, J.G., Webb, M.D.: Wild bootstrap inference for wildly different
+  cluster sizes. Journal of Applied Econometrics  \textbf{32}(2),  233--254
+  (2017). \doi{10.1002/jae.2508}
+
+\bibitem{colab2026}
+Nguyen, B.T., Nguyen, N.T.K., Nguyen, T.P.K., Le, T.T.D., Ly, A.M.: Code and
+  notebook for road collision severity classification under temporal shift
+  ({STATS19}). Google Colab notebook (2026),
+  \url{https://colab.research.google.com/drive/1KPKqoSqjLMfLnjgldI4t8sL99IQoTAJy?usp=sharing}
+
+\bibitem{northcutt2021}
+Northcutt, C., Jiang, L., Chuang, I.: Confident learning: Estimating
+  uncertainty in dataset labels. Journal of Artificial Intelligence Research
+  \textbf{70},  1373--1411 (2021). \doi{10.1613/jair.1.12125}
+
+\bibitem{ojeda2023}
+Ojeda, F.M., Jansen, M.L., Thi{\'e}ry, A., Blankenberg, S., Weimar, C., Schmid,
+  M., Ziegler, A.: Calibrating machine learning approaches for probability
+  estimation: A comprehensive comparison. Statistics in Medicine
+  \textbf{42}(29),  5451--5478 (2023). \doi{10.1002/sim.9921}
+
+\bibitem{rafe2026}
+Rafe, A., Das, S.: {CHOIR}: Heterogeneity-aware conformal prediction for crash
+  injury severity across driver safety strata. arXiv preprint arXiv:2609.11592
+  (2026)
+
+\bibitem{roth2023}
+Roth, J., Sant'Anna, P.H.C., Bilinski, A., Poe, J.: What's trending in
+  difference-in-differences? {A} synthesis of the recent econometrics
+  literature. Journal of Econometrics  \textbf{235}(2),  2218--2244 (2023).
+  \doi{10.1016/j.jeconom.2023.03.008}
+
+\bibitem{silvafilho2023}
+Silva~Filho, T., Song, H., Perello-Nieto, M., Santos-Rodriguez, R., Kull, M.,
+  Flach, P.: Classifier calibration: A survey on how to assess and improve
+  predicted class probabilities. Machine Learning  \textbf{112}(9),  3211--3260
+  (2023). \doi{10.1007/s10994-023-06336-7}
+
+\bibitem{song2025}
+Song, P., Sze, N.N., Guo, J., Zhu, D.: Temporal transferability assessment of
+  injury severity models for single-vehicle and multi-vehicle crashes at
+  highway ramp areas. Journal of Safety Research  \textbf{92},  420--436
+  (2025). \doi{10.1016/j.jsr.2024.12.011}
+
+\bibitem{tong2025}
+Tong, Y.: Non-linear determinants of pedestrian injury severity: Evidence from
+  administrative data in {Great Britain}. arXiv preprint arXiv:2512.04022
+  (2025)
+
+\bibitem{wakakotahi}
+{Waka Kotahi NZ Transport Agency}: Crash analysis system ({CAS}) data. Data
+  set, Waka Kotahi Open Data Portal (2026),
+  \url{https://catalogue.data.govt.nz/dataset/crash-analysis-system-cas-data5}
+
+\bibitem{wang2025}
+Wang, C., Serre, T.: A hybrid approach to investigating factors associated with
+  crash injury severity: Integrating interpretable machine learning with logit
+  model. Applied Sciences  \textbf{15}(19),  10417 (2025).
+  \doi{10.3390/app151910417}
+
+\bibitem{xia2025}
+Xia, Y., Wang, C., Liu, R., Easa, S.M., Khattak, M.Z.: Temporal and
+  out-of-sample prediction analysis of motorcyclists injury severities.
+  Scientific Reports  \textbf{16}(1), ~3872 (2025).
+  \doi{10.1038/s41598-025-33953-0}
+
+\end{thebibliography}
