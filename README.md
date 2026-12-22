@@ -1,6 +1,6 @@
 # Evaluating the Reliability of Road Collision Severity Classification Under Temporal Shift and Reporting-Regime Change: A Study Using STATS19
 
-> **Môn học:** Học máy căn bản (Machine Learning) — Trường Đại học Kinh tế TP.HCM (UEH)  
+> **Môn học:** Học máy căn bản (Machine Learning)
 > **Bộ dữ liệu:** STATS19 Road Safety Data — Department for Transport (DfT), Great Britain  
 > **Nhóm:** Group 5  
 
